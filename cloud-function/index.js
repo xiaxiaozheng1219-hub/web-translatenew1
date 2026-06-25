@@ -1,13 +1,11 @@
 /**
  * 腾讯云 SCF 云函数 - 翻译 API
- * 部署到腾讯云云函数 SCF，配合 EdgeOne Pages 使用
- * 
  * 部署后设置环境变量：BAIDU_APP_ID, BAIDU_APP_KEY, DEEPSEEK_API_KEY
- * 触发方式：API 网关触发器（GET 请求）
+ * 触发方式：函数 URL 触发器（GET 请求）
  */
 
-// 注意：部署时需要安装 crypto-js 依赖
-const CryptoJS = require('crypto-js');
+// 使用 Node.js 内置 crypto，无需外部依赖
+const crypto = require('crypto');
 
 // ============ 百度翻译 ============
 function generateBaiduSign(appId, text, salt, appKey) {
@@ -15,7 +13,7 @@ function generateBaiduSign(appId, text, salt, appKey) {
   if (input.length > 2000) {
     input = input.substring(0, 10) + input.length + input.substring(input.length - 10);
   }
-  return CryptoJS.MD5(appId + input + salt + appKey).toString();
+  return crypto.createHash('md5').update(appId + input + salt + appKey).digest('hex');
 }
 
 async function callBaiduAPI(text, from, to) {
@@ -76,11 +74,11 @@ async function callDeepSeekAPI(text, from, to) {
   return data.choices[0].message.content.trim();
 }
 
-// ============ 云函数入口 ============
+// ============ 云函数入口（腾讯云 SCF） ============
 exports.main_handler = async (event, context) => {
   try {
-    // 获取请求参数（支持 GET 请求）
-    const params = event.queryString || {};
+    // SCF API网关触发时，queryString 包含 GET 参数
+    const params = event.queryString || event;
 
     const type = params.type;      // 'baidu' | 'deepseek'
     const text = params.text;

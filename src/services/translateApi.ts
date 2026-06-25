@@ -1,14 +1,10 @@
 import { TranslateRequest, TranslateResponse } from '../types/translate';
 
 /**
- * 腾讯云 SCF 云函数 HTTP 网关地址
- * 
- * 📌 部署云函数后，将下面的 URL 替换为你自己的云函数地址：
- *    在腾讯云 SCF 控制台 → 触发管理 → API网关触发器 → 复制 HTTPS 链接
- * 
- * 格式示例：https://service-xxx.ap-shanghai-tencentscf.com/release/translate
+ * 腾讯云 SCF 云函数 URL
+ * 函数 URL 触发器，直接接收 HTTP 请求
  */
-const CLOUD_FUNCTION_URL = 'https://你的云函数地址.ap-shanghai-tencentscf.com/release/translate';
+const CLOUD_FUNCTION_URL = 'https://1442013244-kaoqtvswt4.ap-shanghai.tencentscf.com';
 
 export class TranslateApiService {
   static async translate(request: TranslateRequest): Promise<TranslateResponse> {
