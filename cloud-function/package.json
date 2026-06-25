@@ -1,0 +1,9 @@
+{
+  "name": "translate-cloud-function",
+  "version": "1.0.0",
+  "description": "翻译云函数 - 百度翻译 + DeepSeek 翻译",
+  "main": "index.js",
+  "dependencies": {
+    "crypto-js": "^4.2.0"
+  }
+}

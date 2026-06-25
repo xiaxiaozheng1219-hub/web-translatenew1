@@ -1,13 +1,18 @@
 import { TranslateRequest, TranslateResponse } from '../types/translate';
 
-// 云函数HTTP网关地址
-const CLOUD_FUNCTION_URL = 'https://cloud1-d4g5ufpkm5fcf6fc9-1442013244.ap-shanghai.app.tcloudbase.com/translate';
+/**
+ * 腾讯云 SCF 云函数 HTTP 网关地址
+ * 
+ * 📌 部署云函数后，将下面的 URL 替换为你自己的云函数地址：
+ *    在腾讯云 SCF 控制台 → 触发管理 → API网关触发器 → 复制 HTTPS 链接
+ * 
+ * 格式示例：https://service-xxx.ap-shanghai-tencentscf.com/release/translate
+ */
+const CLOUD_FUNCTION_URL = 'https://你的云函数地址.ap-shanghai-tencentscf.com/release/translate';
 
 export class TranslateApiService {
   static async translate(request: TranslateRequest): Promise<TranslateResponse> {
     try {
-      // 云函数使用 GET 请求，参数通过 URL 传递
-      // type = engine (baidu/deepseek)
       const params = new URLSearchParams({
         type: request.engine,
         text: request.text,
@@ -17,24 +22,17 @@ export class TranslateApiService {
 
       const response = await fetch(`${CLOUD_FUNCTION_URL}?${params.toString()}`, {
         method: 'GET',
-        headers: {
-          'Accept': 'application/json',
-        },
+        headers: { 'Accept': 'application/json' },
       });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error: ${response.status}`);
-      }
 
       const data = await response.json();
 
-      // 云函数返回格式: { code: 0, data: { translatedText: string } }
       if (data.code !== 0) {
         throw new Error(data.msg || '翻译失败');
       }
 
       return {
-        translatedText: data.data || data.translatedText || '',
+        translatedText: data.data || '',
         engine: request.engine,
         fromMemory: false,
       };
@@ -45,20 +43,14 @@ export class TranslateApiService {
   }
 }
 
-// 简化版本，直接调用云函数
+// 简化版本
 export async function translateText(
   type: 'baidu' | 'deepseek',
   text: string,
   from: 'zh' | 'en' = 'zh',
   to: 'zh' | 'en' = 'en'
 ): Promise<string> {
-  const params = new URLSearchParams({
-    type,
-    text,
-    from,
-    to,
-  });
-
+  const params = new URLSearchParams({ type, text, from, to });
   const res = await fetch(`${CLOUD_FUNCTION_URL}?${params.toString()}`);
   const json = await res.json();
 
@@ -66,5 +58,5 @@ export async function translateText(
     throw new Error(json.msg || '翻译失败');
   }
 
-  return json.data || json.translatedText || '';
+  return json.data || '';
 }
