@@ -3,7 +3,7 @@ export interface MemoryEntry {
   id: string;
   sourceText: string;
   targetText: string;
-  lang: 'zh→en' | 'en→zh';
+  lang: 'zh→en' | 'en→zh' | 'zh→ko' | 'ko→zh';
   useCount: number;
   createdAt: string;
 }

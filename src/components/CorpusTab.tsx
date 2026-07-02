@@ -9,7 +9,7 @@ import { CSVService } from '../services/csvService';
 
 interface CorpusTabProps {
   corpusList: CorpusEntry[];
-  onAddEntry: (sourcePhrase: string, targetPhrase: string, lang: 'zh→en' | 'en→zh', category: '俚语' | '口头禅' | '称谓' | '其他') => void;
+  onAddEntry: (sourcePhrase: string, targetPhrase: string, lang: 'zh→en' | 'en→zh' | 'zh→ko' | 'ko→zh', category: '俚语' | '口头禅' | '称谓' | '其他') => void;
   onDeleteEntry: (id: string) => void;
   onImportEntries: (entries: CorpusEntry[]) => void;
   onClearAll: () => void;
@@ -30,7 +30,7 @@ export function CorpusTab({
   const [formData, setFormData] = useState({
     sourcePhrase: '',
     targetPhrase: '',
-    lang: 'zh→en' as 'zh→en' | 'en→zh',
+    lang: 'zh→en' as 'zh→en' | 'en→zh' | 'zh→ko' | 'ko→zh',
     category: '其他' as '俚语' | '口头禅' | '称谓' | '其他',
   });
 
@@ -217,11 +217,13 @@ export function CorpusTab({
             </label>
             <select
               value={formData.lang}
-              onChange={(e) => setFormData({ ...formData, lang: e.target.value as any })}
+              onChange={(e) => setFormData({ ...formData, lang: e.target.value as 'zh→en' | 'en→zh' | 'zh→ko' | 'ko→zh' })}
               className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
             >
               <option value="zh→en">中文 → 英文</option>
               <option value="en→zh">英文 → 中文</option>
+              <option value="zh→ko">中文 → 韩文</option>
+              <option value="ko→zh">韩文 → 中文</option>
             </select>
           </div>
 

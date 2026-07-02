@@ -8,6 +8,13 @@
 const crypto = require('crypto');
 
 // ============ 百度翻译 ============
+// 百度翻译 API 语言代码映射 (百度用 kor，非标准 ko)
+const BAIDU_LANG_MAP = { ko: 'kor' };
+
+function toBaiduLang(code) {
+  return BAIDU_LANG_MAP[code] || code;
+}
+
 function generateBaiduSign(appId, text, salt, appKey) {
   let input = text;
   if (input.length > 2000) {
@@ -17,7 +24,7 @@ function generateBaiduSign(appId, text, salt, appKey) {
 }
 
 async function callBaiduAPI(text, from, to) {
-  const appId = process.env.BAIDU_APP_ID;
+  const appId = process.env.BAIDU_APP_ID;: toBaiduLang(from), to: toBaiduLang(to)
   const appKey = process.env.BAIDU_APP_KEY;
   if (!appId || !appKey) throw new Error('百度翻译 API 密钥未配置');
 
@@ -39,7 +46,7 @@ async function callDeepSeekAPI(text, from, to) {
   const apiKey = process.env.DEEPSEEK_API_KEY;
   if (!apiKey) throw new Error('DeepSeek API 密钥未配置');
 
-  const langMap = { zh: '中文', en: '英文' };
+  const langMap = { zh: '中文', en: '英文', ko: '韩文' };
 
   const systemPrompt = `你是一个纯翻译工具，只做翻译，不做任何其他事情。
 

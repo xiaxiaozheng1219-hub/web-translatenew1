@@ -10,7 +10,7 @@ export function useMemory() {
   });
 
   const saveToMemory = useCallback(
-    (sourceText: string, targetText: string, lang: 'zh→en' | 'en→zh') => {
+    (sourceText: string, targetText: string, lang: 'zh→en' | 'en→zh' | 'zh→ko' | 'ko→zh') => {
       setMemoryList((prev) => {
         const existingIndex = prev.findIndex(
           (item) => item.sourceText === sourceText && item.lang === lang
@@ -47,7 +47,7 @@ export function useMemory() {
   );
 
   const findExactMatch = useCallback(
-    (sourceText: string, lang: 'zh→en' | 'en→zh'): MemoryEntry | null => {
+    (sourceText: string, lang: 'zh→en' | 'en→zh' | 'zh→ko' | 'ko→zh'): MemoryEntry | null => {
       return memoryList.find(
         (item) => item.sourceText === sourceText && item.lang === lang
       ) || null;
@@ -77,7 +77,7 @@ export function useMemory() {
           return;
         }
 
-        if (!['zh→en', 'en→zh'].includes(entry.lang)) {
+        if (!['zh→en', 'en→zh', 'zh→ko', 'ko→zh'].includes(entry.lang)) {
           return;
         }
 
@@ -85,7 +85,7 @@ export function useMemory() {
           id: generateUUID(),
           sourceText: entry.sourceText.trim(),
           targetText: entry.targetText.trim(),
-          lang: entry.lang as 'zh→en' | 'en→zh',
+          lang: entry.lang as 'zh→en' | 'en→zh' | 'zh→ko' | 'ko→zh',
           useCount: parseInt(entry.useCount?.toString() || '1'),
           createdAt: entry.createdAt || new Date().toISOString(),
         };

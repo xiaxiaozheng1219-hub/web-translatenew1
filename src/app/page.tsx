@@ -164,6 +164,7 @@ export default function Home() {
             result={translateResult}
             isLoading={isLoading}
             error={error}
+            lang={lang}
           />
         </div>
 
@@ -202,9 +203,12 @@ export default function Home() {
       {isMounted && FloatPanel && (
         <FloatPanel
           speechState={speechState}
+          currentLang={lang}
+          currentEngine={engine}
           onStart={startSpeech}
           onStop={stopSpeech}
           onClear={clearSpeech}
+          onLangChange={setLang}
         />
       )}
 

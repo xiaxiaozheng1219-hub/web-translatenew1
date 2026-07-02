@@ -13,7 +13,7 @@ export function useCorpus() {
     (
       sourcePhrase: string,
       targetPhrase: string,
-      lang: 'zh→en' | 'en→zh',
+      lang: 'zh→en' | 'en→zh' | 'zh→ko' | 'ko→zh',
       category: '俚语' | '口头禅' | '称谓' | '其他'
     ) => {
       setCorpusList((prev) => {
@@ -98,7 +98,13 @@ export function useCorpus() {
           normalizedLang = 'en→zh';
         } else {
           const langLower = lang.toLowerCase();
-          if (langLower.includes('zh') && langLower.includes('en')) {
+          if (langLower.includes('zh') && langLower.includes('ko')) {
+            if (langLower.indexOf('zh') < langLower.indexOf('ko')) {
+              normalizedLang = 'zh→ko';
+            } else {
+              normalizedLang = 'ko→zh';
+            }
+          } else if (langLower.includes('zh') && langLower.includes('en')) {
             if (langLower.indexOf('zh') < langLower.indexOf('en')) {
               normalizedLang = 'zh→en';
             } else {
@@ -113,7 +119,7 @@ export function useCorpus() {
           id: generateUUID(),
           sourcePhrase: source,
           targetPhrase: target,
-          lang: normalizedLang as 'zh→en' | 'en→zh',
+          lang: normalizedLang as 'zh→en' | 'en→zh' | 'zh→ko' | 'ko→zh',
           category: '其他',
           createdAt: new Date().toISOString(),
         };
@@ -141,7 +147,7 @@ export function useCorpus() {
   }, []);
 
   const applyCorpus = useCallback(
-    (text: string, lang: 'zh→en' | 'en→zh'): string => {
+    (text: string, lang: 'zh→en' | 'en→zh' | 'zh→ko' | 'ko→zh'): string => {
       let result = text;
       corpusList.forEach((entry) => {
         if (entry.lang === lang) {

@@ -1,8 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: 'export',
-  // 静态导出时跳过 API 路由
-  trailingSlash: true,
+  // Vercel 部署：API 路由自动转为 Serverless Functions
 }
 
 module.exports = nextConfig

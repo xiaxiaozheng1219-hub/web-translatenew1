@@ -1,10 +1,11 @@
 import { TranslateRequest, TranslateResponse } from '../types/translate';
 
 /**
- * 腾讯云 SCF 云函数 URL
- * 函数 URL 触发器，直接接收 HTTP 请求
+ * API 地址：统一使用 Next.js API Route
+ * - 本地开发：Next.js dev server 处理
+ * - Vercel 部署：自动转为 Serverless Function
  */
-const CLOUD_FUNCTION_URL = 'https://1442013244-kaoqtvswt4.ap-shanghai.tencentscf.com';
+const API_BASE_URL = '/api/translate';
 
 export class TranslateApiService {
   static async translate(request: TranslateRequest): Promise<TranslateResponse> {
@@ -16,7 +17,7 @@ export class TranslateApiService {
         to: request.to,
       });
 
-      const response = await fetch(`${CLOUD_FUNCTION_URL}?${params.toString()}`, {
+      const response = await fetch(`${API_BASE_URL}?${params.toString()}`, {
         method: 'GET',
         headers: { 'Accept': 'application/json' },
       });
@@ -43,11 +44,11 @@ export class TranslateApiService {
 export async function translateText(
   type: 'baidu' | 'deepseek',
   text: string,
-  from: 'zh' | 'en' = 'zh',
-  to: 'zh' | 'en' = 'en'
+  from: 'zh' | 'en' | 'ko' = 'zh',
+  to: 'zh' | 'en' | 'ko' = 'en'
 ): Promise<string> {
   const params = new URLSearchParams({ type, text, from, to });
-  const res = await fetch(`${CLOUD_FUNCTION_URL}?${params.toString()}`);
+  const res = await fetch(`${API_BASE_URL}?${params.toString()}`);
   const json = await res.json();
 
   if (json.code !== 0) {

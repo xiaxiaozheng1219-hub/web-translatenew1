@@ -1,23 +1,37 @@
 // OutputArea 组件 - 译文展示区
 import { useState } from 'react';
-import { TranslateResult, SimilarRecommendation } from '../types/translate';
+import { TranslateResult, SimilarRecommendation, LangDirection } from '../types/translate';
 import { Button } from './ui/Button';
 import { CopyIcon } from './icons';
+import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
 
 interface OutputAreaProps {
   result: TranslateResult | null;
   isLoading: boolean;
   error: string | null;
+  lang: LangDirection;
 }
 
-export function OutputArea({ result, isLoading, error }: OutputAreaProps) {
+export function OutputArea({ result, isLoading, error, lang }: OutputAreaProps) {
   const [copied, setCopied] = useState(false);
+  const { speak, isSpeaking } = useSpeechSynthesis();
+  const [speaking, setSpeaking] = useState(false);
 
   const handleCopy = async () => {
     if (result?.translatedText) {
       await navigator.clipboard.writeText(result.translatedText);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleSpeak = () => {
+    if (result?.translatedText) {
+      setSpeaking(true);
+      speak(result.translatedText, lang);
+      // 估算朗读时长（中文约 4 字/秒，英文/韩文约 3 词/秒）
+      const estimatedDuration = Math.max(1500, result.translatedText.length * 150);
+      setTimeout(() => setSpeaking(false), estimatedDuration);
     }
   };
 
@@ -71,10 +85,18 @@ export function OutputArea({ result, isLoading, error }: OutputAreaProps) {
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-semibold text-foreground">译文</h2>
         {result?.translatedText && (
-          <Button variant="outline" size="sm" onClick={handleCopy}>
-            <CopyIcon className="w-4 h-4 mr-1" />
-            {copied ? '已复制' : '复制'}
-          </Button>
+          <div className="flex items-center gap-1.5">
+            <Button variant="outline" size="sm" onClick={handleSpeak}>
+              <svg className={`w-4 h-4 mr-1 ${speaking ? 'text-accent' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072M17.95 6.05a8 8 0 010 11.9M6.5 8.5H3a1 1 0 00-1 1v5a1 1 0 001 1h3.5l4.5 4V4.5L6.5 8.5z" />
+              </svg>
+              {speaking ? '朗读中' : '朗读'}
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleCopy}>
+              <CopyIcon className="w-4 h-4 mr-1" />
+              {copied ? '已复制' : '复制'}
+            </Button>
+          </div>
         )}
       </div>
 

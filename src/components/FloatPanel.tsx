@@ -1,21 +1,64 @@
 // FloatPanel 组件 - 语音实时字幕悬浮窗
 import { useState, useRef, useEffect } from 'react';
 import { SpeechState } from '../types/speech';
+import { LangDirection, Engine } from '../types/translate';
 import { MicIcon, StopIcon, CloseIcon } from './icons/index';
+import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
 
 interface FloatPanelProps {
   speechState: SpeechState;
+  currentLang: LangDirection;
+  currentEngine: Engine;
   onStart: () => void;
   onStop: () => void;
   onClear: () => void;
+  onLangChange: (lang: LangDirection) => void;
 }
 
-export function FloatPanelComponent({ speechState, onStart, onStop, onClear }: FloatPanelProps) {
+const LANG_LABELS: Record<LangDirection, { speak: string; output: string }> = {
+  'zh→en': { speak: '中文', output: '英文' },
+  'en→zh': { speak: '英文', output: '中文' },
+  'zh→ko': { speak: '中文', output: '韩文' },
+  'ko→zh': { speak: '韩文', output: '中文' },
+};
+
+const LANG_OPTIONS: { value: LangDirection; label: string }[] = [
+  { value: 'zh→en', label: '中文 → 英文' },
+  { value: 'en→zh', label: '英文 → 中文' },
+  { value: 'zh→ko', label: '中文 → 韩文' },
+  { value: 'ko→zh', label: '韩文 → 中文' },
+];
+
+export function FloatPanelComponent({
+  speechState,
+  currentLang,
+  currentEngine,
+  onStart,
+  onStop,
+  onClear,
+  onLangChange,
+}: FloatPanelProps) {
+  const safeLang: LangDirection = (currentLang && LANG_LABELS[currentLang]) ? currentLang : 'zh→en';
+  const safeEngine = currentEngine || 'baidu';
+  const { speak } = useSpeechSynthesis();
+  const [speaking, setSpeaking] = useState(false);
   const [position, setPosition] = useState({ x: 20, y: 80 });
   const [isDragging, setIsDragging] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
+  const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const dragRef = useRef<HTMLDivElement>(null);
   const offsetRef = useRef({ x: 0, y: 0 });
+  const langDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (langDropdownRef.current && !langDropdownRef.current.contains(e.target as Node)) {
+        setLangDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
@@ -85,6 +128,9 @@ export function FloatPanelComponent({ speechState, onStart, onStop, onClear }: F
             }`}
           />
           <span className="text-sm font-medium text-foreground">语音实时字幕</span>
+          <span className="text-xs px-1.5 py-0.5 bg-accent/10 text-accent rounded">
+            {LANG_LABELS[safeLang].speak}→{LANG_LABELS[safeLang].output}
+          </span>
         </div>
         <button
           onClick={() => setIsMinimized(!isMinimized)}
@@ -96,11 +142,47 @@ export function FloatPanelComponent({ speechState, onStart, onStop, onClear }: F
 
       {!isMinimized && (
         <>
+          {/* 翻译方向下拉 */}
+          <div className="px-4 pt-3">
+            <div className="text-xs text-muted mb-1.5">翻译方向</div>
+            <div className="relative" ref={langDropdownRef}>
+              <button
+                onClick={() => setLangDropdownOpen(!langDropdownOpen)}
+                disabled={speechState.isListening}
+                className="w-full flex items-center justify-between px-3 py-1.5 text-sm rounded-lg border border-border bg-white hover:bg-gray-50 transition-colors disabled:opacity-50"
+              >
+                <span>
+                  <span className="font-medium">{LANG_LABELS[safeLang].speak} → {LANG_LABELS[safeLang].output}</span>
+                  <span className="text-muted ml-1.5">({safeEngine === 'baidu' ? '百度' : 'DeepSeek'})</span>
+                </span>
+                <svg className={`w-3 h-3 text-muted transition-transform ${langDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              {langDropdownOpen && (
+                <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-border rounded-lg shadow-lg z-50 py-1">
+                  {LANG_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      onClick={() => { onLangChange(option.value); setLangDropdownOpen(false); }}
+                      className={`w-full text-left px-3 py-2 text-sm transition-colors ${
+                        safeLang === option.value ? 'bg-accent/10 text-accent font-medium' : 'text-foreground hover:bg-gray-50'
+                      }`}
+                    >
+                      {option.label}
+                      {safeLang === option.value && <span className="float-right">✓</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* 内容区域 */}
           <div className="p-4 max-h-[300px] overflow-y-auto">
             {/* 原文区 */}
             <div className="mb-3">
-              <div className="text-xs text-muted mb-1">原文</div>
+              <div className="text-xs text-muted mb-1">原文（{LANG_LABELS[safeLang].speak}）</div>
               <div className="min-h-[60px] p-2 bg-gray-50 rounded">
                 {speechState.finalText && (
                   <p className="text-sm text-foreground">{speechState.finalText}</p>
@@ -109,14 +191,33 @@ export function FloatPanelComponent({ speechState, onStart, onStop, onClear }: F
                   <p className="text-sm text-muted">{speechState.interimText}</p>
                 )}
                 {!speechState.finalText && !speechState.interimText && (
-                  <p className="text-sm text-muted">点击「开始收音」开始语音翻译</p>
+                  <p className="text-sm text-muted">点击「开始收音」说{LANG_LABELS[safeLang].speak}</p>
                 )}
               </div>
             </div>
 
             {/* 译文区 */}
             <div>
-              <div className="text-xs text-muted mb-1">译文</div>
+              <div className="flex items-center justify-between mb-1">
+                <div className="text-xs text-muted">译文（{LANG_LABELS[safeLang].output}）</div>
+                {speechState.translatedText && (
+                  <button
+                    onClick={() => {
+                      setSpeaking(true);
+                      speak(speechState.translatedText, safeLang);
+                      setTimeout(() => setSpeaking(false), Math.max(1500, speechState.translatedText.length * 150));
+                    }}
+                    className={`text-xs flex items-center gap-1 px-1.5 py-0.5 rounded transition-colors ${
+                      speaking ? 'text-accent bg-accent/10' : 'text-muted hover:text-accent'
+                    }`}
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072M17.95 6.05a8 8 0 010 11.9M6.5 8.5H3a1 1 0 00-1 1v5a1 1 0 001 1h3.5l4.5 4V4.5L6.5 8.5z" />
+                    </svg>
+                    {speaking ? '朗读中' : '朗读'}
+                  </button>
+                )}
+              </div>
               <div className="min-h-[60px] p-2 bg-blue-50 rounded">
                 {speechState.translatedText ? (
                   <p className="text-sm text-foreground">{speechState.translatedText}</p>

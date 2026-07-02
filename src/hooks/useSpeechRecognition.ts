@@ -20,9 +20,13 @@ export function useSpeechRecognition() {
   const { translate } = useTranslate();
   const currentEngineRef = useRef<Engine>('baidu');
   const currentLangRef = useRef<LangDirection>('zh→en');
+  const requestIdRef = useRef<number>(0);
 
   const getRecognitionLang = (lang: LangDirection): string => {
-    return lang === 'zh→en' ? 'zh-CN' : 'en-US';
+    if (lang === 'zh→en' || lang === 'zh→ko') return 'zh-CN';
+    if (lang === 'en→zh') return 'en-US';
+    if (lang === 'ko→zh') return 'ko-KR';
+    return 'zh-CN';
   };
 
   // 设置当前引擎和语言
@@ -55,33 +59,42 @@ export function useSpeechRecognition() {
 
     recognition.onresult = (event: any) => {
       let interim = '';
-      let final = '';
+      let finalAdded = '';
 
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const transcript = event.results[i][0].transcript;
         if (event.results[i].isFinal) {
-          final += transcript;
-
-          translate(final, currentLangRef.current, currentEngineRef.current)
-            .then((result) => {
-              setState((prev) => ({
-                ...prev,
-                translatedText: result.translatedText,
-              }));
-            })
-            .catch(() => {
-              // 翻译失败时不影响语音识别
-            });
+          finalAdded += transcript;
         } else {
           interim += transcript;
         }
       }
 
-      setState((prev) => ({
-        ...prev,
-        interimText: interim,
-        finalText: prev.finalText + final,
-      }));
+      setState((prev) => {
+        const newFinalText = prev.finalText + finalAdded;
+
+        if (finalAdded && newFinalText.trim()) {
+          // 立即翻译，不等停顿
+          const reqId = ++requestIdRef.current;
+          const textToTranslate = newFinalText;
+          const engine = currentEngineRef.current;
+          const lang = currentLangRef.current;
+
+          translate(textToTranslate, lang, engine)
+            .then((result) => {
+              if (reqId === requestIdRef.current) {
+                setState((p) => ({ ...p, translatedText: result.translatedText }));
+              }
+            })
+            .catch(() => {});
+        }
+
+        return {
+          ...prev,
+          interimText: interim,
+          finalText: newFinalText,
+        };
+      });
     };
 
     recognition.onerror = (event: any) => {
@@ -148,6 +161,7 @@ export function useSpeechRecognition() {
   }, []);
 
   const clear = useCallback(() => {
+    requestIdRef.current++;
     setState((prev) => ({
       ...prev,
       interimText: '',
